@@ -4124,9 +4124,16 @@
     position: sticky; bottom: 0; z-index: 5; margin-top: 8px; padding: 8px 0;
     background: var(--panel-bg, #1a2130);
   }
-  /* No scrollbar in the small frame (content still scrolls if it ever overflows). */
-  html.widget-mode, html.widget-mode * { scrollbar-width: none; }
-  html.widget-mode ::-webkit-scrollbar { display: none; }
+  /* Long screens (campaign locations and opponents, lists) scroll inside the
+     small frame: show a slim scrollbar so that is obvious, and let touch
+     swipes scroll them without dragging the Twitch page along. */
+  html.widget-mode * { scrollbar-width: thin; scrollbar-color: rgba(200,210,230,.55) transparent; }
+  html.widget-mode ::-webkit-scrollbar { width: 10px; height: 10px; }
+  html.widget-mode ::-webkit-scrollbar-thumb { background: rgba(200,210,230,.55); border-radius: 5px; }
+  html.widget-mode ::-webkit-scrollbar-track { background: transparent; }
+  html.widget-mode [id^="campaign"][id$="Screen"] { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; overflow-x: hidden; }
+  html.widget-mode .campaign-npc-meta { flex-shrink: 1; max-width: 45%; }
+  html.widget-mode .campaign-npc-status { white-space: normal; text-align: right; }
   /* Card grids (hand picker, Card Index, Card Shop) share .picker-row: shrink
      the rows so a full row of six cards fits the panel width. */
   html.widget-mode.widget-vertical .picker-row { zoom: 0.7; }
@@ -21435,6 +21442,24 @@ PERSISTED_CONTROL_IDS.forEach(id => {
   if (el) el.addEventListener('change', saveSettings);
 });
 loadSavedSettings();
+// Vertical widget layout (Twitch panel, phones): a title bar that gains extra
+// options mid-match (campaign Match Music, Victory Music, Rules...) can grow
+// wider than the frame. Shrink just that bar so every option stays on one line.
+(function fitWidgetTitleBars() {
+  const root = document.documentElement;
+  function fit() {
+    const vertical = root.classList.contains('widget-mode') && root.classList.contains('widget-vertical');
+    document.querySelectorAll('[id$="TitleBar"], #titleBar').forEach(bar => {
+      bar.style.zoom = '';
+      if (!vertical || !bar.offsetParent) return;
+      const room = window.innerWidth - 12;
+      const width = bar.scrollWidth;
+      if (width > room) bar.style.zoom = (room / width).toFixed(3);
+    });
+  }
+  setInterval(fit, 400);
+  window.addEventListener('resize', fit);
+})();
 </script>
 </body>
 </html>
