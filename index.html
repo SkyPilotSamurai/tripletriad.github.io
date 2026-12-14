@@ -3448,9 +3448,13 @@
   #campaignLocationsFooter, #campaignNpcFooter { margin-top: 16px; }
   #tutorialInfo {
     position: absolute;
-    top: 50%;
+    /* Centred on the board's bottom row: the board has 16px padding and two
+       9px gaps, so the bottom row's middle sits (height - 50px) / 6 + 16px
+       up from the bottom edge, i.e. 1/6 of the height plus ~8px. */
+    top: auto;
+    bottom: calc(100% / 6 + 8px);
     left: 50%;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, 50%);
     z-index: 30;
     display: flex;
     flex-direction: column;
@@ -4066,6 +4070,97 @@
   body.mobile-mode.mobile-horizontal-hands:not(.controller-mouse-active) #handP2 .card.controller-focus:not(.selected) { transform: translateY(24px); }
   }
 </style>
+<!-- Widget mode: compact portrait layout for small embeds such as the Twitch panel.
+     Turned on by ?widget=1. widget.html loads the game in a frame and scales it
+     to fit the embed. Tall embeds add .widget-vertical (hands above and below
+     the board, laid out 660px wide); wide embeds keep the desktop layout. -->
+<style id="widgetModeStyles">
+  html.widget-mode, html.widget-mode body { overflow-x: hidden; }
+  html.widget-mode body { min-width: 0 !important; margin: 0; }
+  html.widget-mode.widget-vertical .game-row { flex-direction: column; align-items: center; justify-content: flex-start; gap: 14px; margin: 8px 0 0; }
+  /* The desktop layout zooms the board and hands; mixing zoom into a column
+     flex layout misplaces them, so widget mode uses natural size instead. */
+  html.widget-mode.widget-vertical .board-col { zoom: 1; }
+  html.widget-mode.widget-vertical #handP2 { order: 0; }
+  /* The game sets inline margin-top on the hands to line them up beside the
+     board; in the stacked layout they sit directly above and below it. */
+  html.widget-mode.widget-vertical #handP1, html.widget-mode.widget-vertical #handP2 { margin-top: 0 !important; }
+  html.widget-mode.widget-vertical .board-col { order: 1; min-height: 0; }
+  html.widget-mode.widget-vertical #handP1 { order: 2; }
+  html.widget-mode.widget-vertical .hand,
+  html.widget-mode.widget-vertical .hand:not(.stack) { zoom: 0.9; flex-direction: row; height: auto; min-width: 0; min-height: 155px; gap: 6px; }
+  html.widget-mode.widget-vertical .hand.stack { height: auto; }
+  html.widget-mode.widget-vertical .hand.stack .card { margin-top: 0; }
+  html.widget-mode.widget-vertical .hand.stack .card .hit-zone,
+  html.widget-mode.widget-vertical .hand.stack .card.selected .hit-zone { top: 0; height: 100% !important; }
+  /* Cards slide toward the board on hover, as on desktop, but vertically:
+     the bottom hand moves up, the top hand moves down. */
+  html.widget-mode.widget-vertical #handP1 .card:not(.selected):hover .card-inner { transform: translateY(-24px); }
+  html.widget-mode.widget-vertical #handP2 .card:not(.selected):hover .card-inner { transform: translateY(24px); }
+  html.widget-mode.widget-vertical #handP1 .card.selected .card-inner { transform: translateY(-24px) translateX(-15px); }
+  html.widget-mode.widget-vertical #handP2 .card.selected .card-inner { transform: translateY(24px) translateX(-15px); }
+  html.widget-mode.widget-vertical body:not(.controller-mouse-active) #handP1 .card.controller-focus:not(.selected) { transform: translateY(-24px); }
+  html.widget-mode.widget-vertical body:not(.controller-mouse-active) #handP2 .card.controller-focus:not(.selected) { transform: translateY(24px); }
+  html.widget-mode.widget-vertical #activeHandCursor { display: none !important; }
+  /* Taller screens (phones): centre the board and hands instead of leaving a gap
+     below, while the title bar stays at the top like on the other screens. */
+  html.widget-mode #gameScreen:not(.hidden) { display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  html.widget-mode #gameScreen .game-row { margin-top: auto; margin-bottom: auto; }
+  /* Vs CPU setup, vertical: tighter grids so it fits with little scrolling,
+     and Back / Start Match pinned to the bottom so they're always in reach. */
+  html.widget-mode.widget-vertical #cpuSetupColumns { gap: 6px; }
+  html.widget-mode.widget-vertical #cpuSetupScreen .checkbox-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 2px; }
+  html.widget-mode.widget-vertical #cpuBehaviorGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  html.widget-mode.widget-vertical #cpuSourceRankedWarning,
+  html.widget-mode.widget-vertical #cpuSourceCampaignWarning { font-size: 11px; margin: 0 0 2px; }
+  html.widget-mode.widget-vertical #cpuSetupButtons {
+    position: sticky; bottom: 0; z-index: 5; margin-top: 8px; padding: 8px 0;
+    background: var(--panel-bg, #1a2130);
+  }
+  /* No scrollbar in the small frame (content still scrolls if it ever overflows). */
+  html.widget-mode, html.widget-mode * { scrollbar-width: none; }
+  html.widget-mode ::-webkit-scrollbar { display: none; }
+  /* Card grids (hand picker, Card Index, Card Shop) share .picker-row: shrink
+     the rows so a full row of six cards fits the panel width. */
+  html.widget-mode.widget-vertical .picker-row { zoom: 0.7; }
+  html.widget-mode.widget-vertical #pickerScreen, html.widget-mode.widget-vertical #indexScreen, html.widget-mode.widget-vertical #shopScreen { padding-left: 6px; padding-right: 6px; }
+  html.widget-mode.widget-vertical #pickerBoard, html.widget-mode.widget-vertical #indexBoard, html.widget-mode.widget-vertical #shopBoard { padding-left: 10px; padding-right: 10px; }
+  html.widget-mode.widget-vertical #pickerHandWrap { zoom: 0.65; }
+  html.widget-mode.widget-vertical body { padding-bottom: 0 !important; }
+  html.widget-mode #menuDownloadExeBtn { display: none !important; }
+  html:not(.widget-mode) #screenLayoutRow { display: none; }
+  /* Tall screens (phones in portrait; the Twitch panel is shorter and is not
+     affected): use the spare height instead of leaving the bottom half empty. */
+  @media (min-height: 1200px) {
+    html.widget-mode.widget-vertical #mainMenu { min-height: 100vh; }
+    html.widget-mode.widget-vertical #menuPanel { margin-top: auto; margin-bottom: auto; }
+    html.widget-mode.widget-vertical #mainMenu .menu-btn { padding-top: 26px; padding-bottom: 26px; font-size: 22px; }
+    html.widget-mode.widget-vertical #menuButtons { gap: 24px; }
+    html.widget-mode.widget-vertical #pickerBoard { margin-top: auto; }
+    html.widget-mode.widget-vertical #pickerFooter { margin-bottom: auto; }
+    html.widget-mode.widget-vertical .board-col { zoom: 1.2; }
+    html.widget-mode.widget-vertical .game-row { gap: 22px; }
+  }
+</style>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  // Phones get the widget layout: send them to widget.html (keeping any link
+  // parameters, e.g. room invites). Add ?desktop=1 to force the full site.
+  if (!q.has('widget') && !q.has('desktop') &&
+      window.matchMedia && window.matchMedia('(pointer: coarse)').matches &&
+      Math.min(screen.width, screen.height) < 600 &&
+      /\/(index\.html)?$/.test(location.pathname)) {
+    location.replace(location.pathname.replace(/index\.html$/, '') + 'widget.html' + location.search + location.hash);
+    return;
+  }
+  if (!q.has('widget')) return;
+  document.documentElement.classList.add('widget-mode');
+  // widget.js keeps this in step with the frame's shape; this is the first guess.
+  if (q.get('layout') !== 'horizontal') document.documentElement.classList.add('widget-vertical');
+  window.WIDGET_MODE = true;
+})();
+</script>
 </head>
 <body class="layout-og shape-natural theme-default">
 <div id="mainMenu">
@@ -4308,6 +4403,15 @@
           <select id="themeSelect">
             <option value="default" selected>Default</option>
             <option value="fresh">Fresh</option>
+          </select>
+        </label>
+      </div>
+      <div class="settings-row" id="screenLayoutRow">
+        <label>Screen Layout
+          <select id="screenLayoutSelect" title="Auto picks from the screen's shape">
+            <option value="auto" selected>Auto</option>
+            <option value="vertical">Vertical</option>
+            <option value="horizontal">Horizontal</option>
           </select>
         </label>
       </div>
@@ -5647,21 +5751,22 @@ rtdb.ref(`${GAME_CONFIG_ROOT}/mobileModeEnabled`).on('value', snap => {
   mobileModeEnabled = snap.val() === true;
   const toggle = document.getElementById('adminMobileModeToggle');
   if (toggle) toggle.checked = mobileModeEnabled;
-  document.body.classList.toggle('mobile-mode', mobileModeEnabled);
+  // The widget layout (phones, Twitch panel) is already sized for small screens.
+  document.body.classList.toggle('mobile-mode', mobileModeEnabled && !window.WIDGET_MODE);
 });
 let mobileCenterLayoutEnabled = false;
 rtdb.ref(`${GAME_CONFIG_ROOT}/mobileCenterLayoutEnabled`).on('value', snap => {
   mobileCenterLayoutEnabled = snap.val() === true;
   const toggle = document.getElementById('adminMobileCenterLayoutToggle');
   if (toggle) toggle.checked = mobileCenterLayoutEnabled;
-  document.body.classList.toggle('mobile-center-layout', mobileCenterLayoutEnabled);
+  document.body.classList.toggle('mobile-center-layout', mobileCenterLayoutEnabled && !window.WIDGET_MODE);
 });
 let mobileHorizontalHandsEnabled = false;
 rtdb.ref(`${GAME_CONFIG_ROOT}/mobileHorizontalHandsEnabled`).on('value', snap => {
   mobileHorizontalHandsEnabled = snap.val() === true;
   const toggle = document.getElementById('adminMobileHorizontalHandsToggle');
   if (toggle) toggle.checked = mobileHorizontalHandsEnabled;
-  document.body.classList.toggle('mobile-horizontal-hands', mobileHorizontalHandsEnabled);
+  document.body.classList.toggle('mobile-horizontal-hands', mobileHorizontalHandsEnabled && !window.WIDGET_MODE);
 });
 // Whether gamepad input specifically is read/acted on -- a per-player
 // preference (see getControllerEnabled/setControllerEnabled +
@@ -21188,6 +21293,14 @@ document.getElementById('p2ColorReset').addEventListener('click', () => {
   p2ColorSelect.value = PLAYER_COLOR_DEFAULTS.p2;
   handlePlayerColorSelect('p2');
   saveSettings();
+});
+// Screen Layout (widget only: phones and the Twitch panel). Saved on this
+// device; widget.js reads the same key to pick the layout and refit.
+const screenLayoutSelect = document.getElementById('screenLayoutSelect');
+try { screenLayoutSelect.value = localStorage.getItem('tt-screen-layout') || 'auto'; } catch (e) {}
+screenLayoutSelect.addEventListener('change', () => {
+  try { localStorage.setItem('tt-screen-layout', screenLayoutSelect.value); } catch (e) {}
+  try { if (window.parent !== window && window.parent.ttWidgetRefit) window.parent.ttWidgetRefit(screenLayoutSelect.value); } catch (e) {}
 });
 const layoutSelect = document.getElementById('layoutSelect');
 layoutSelect.addEventListener('change', () => {
