@@ -4109,8 +4109,15 @@
   /* Vs CPU setup, vertical: tighter grids so it fits with little scrolling,
      and Back / Start Match pinned to the bottom so they're always in reach. */
   html.widget-mode.widget-vertical #cpuSetupColumns { gap: 6px; }
+  /* Vertical: Turn Timer sits beside Point Total instead of below it. */
+  html.widget-mode.widget-vertical #cpuPointsTimerRow { display: grid; grid-template-columns: auto 1fr; gap: 0 28px; align-items: start; }
   html.widget-mode.widget-vertical #cpuSetupScreen .checkbox-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 2px; }
   html.widget-mode.widget-vertical #cpuBehaviorGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  /* Tighter vertical spacing so every CPU behavior fits above the buttons. */
+  html.widget-mode.widget-vertical #cpuSetupScreen .cpu-behavior-btn { padding: 4px 8px; gap: 1px; }
+  html.widget-mode.widget-vertical #cpuSetupScreen .cpu-behavior-desc { font-size: 12px; line-height: 1.2; }
+  html.widget-mode.widget-vertical #cpuSetupScreen #cpuSetupSection { margin-bottom: 6px; }
+  html.widget-mode.widget-vertical #cpuSetupScreen #cpuSetupSection h3 { margin-bottom: 3px; }
   html.widget-mode.widget-vertical #cpuSourceRankedWarning,
   html.widget-mode.widget-vertical #cpuSourceCampaignWarning { font-size: 11px; margin: 0 0 2px; }
   html.widget-mode.widget-vertical #cpuSetupButtons {
@@ -4128,6 +4135,12 @@
   html.widget-mode.widget-vertical #pickerHandWrap { zoom: 0.65; }
   html.widget-mode.widget-vertical body { padding-bottom: 0 !important; }
   html.widget-mode #menuDownloadExeBtn { display: none !important; }
+  /* Small screens (phone / Twitch panel) show the game scaled down: enlarge
+     the account links and the in-match rules line so they stay readable. */
+  html.widget-mode #accountStatusRow,
+  html.widget-mode #accountStatusRow button { font-size: 19px; }
+  html.widget-mode #rulesIndicator { font-size: 15px; max-width: 320px; line-height: 1.2; }
+  html.widget-mode #rulesIndicator.rules-wrapped { font-size: 12.5px; line-height: 1.15; }
   html:not(.widget-mode) #screenLayoutRow { display: none; }
   /* Tall screens (phones in portrait; the Twitch panel is shorter and is not
      affected): use the spare height instead of leaving the bottom half empty. */
@@ -5601,6 +5614,7 @@
           </div>
           <div id="cpuSourceCampaignWarning" class="lobby-rule-warning hidden">Sign in and start a Campaign to use your Campaign collection.</div>
         </div>
+        <div id="cpuPointsTimerRow">
         <div id="cpuSetupSection">
           <h3>Point Total</h3>
           <div class="lobby-rule-row">
@@ -5614,6 +5628,7 @@
         <div id="cpuSetupSection">
           <h3>Turn Timer</h3>
           <div class="settings-row checkbox-row"><label><input type="checkbox" id="cpuTimerToggle"> Enable turn timer</label></div>
+        </div>
         </div>
         <div id="cpuSetupSection">
           <h3>Rules</h3>
@@ -10155,7 +10170,11 @@ function playFirstPlayerSpin(firstPlayer, roomSeats) {
   if (boardEl) boardEl.classList.add('board-dimmed');
   playSfx('playerSelect');
   const fullSpins = 5 * 360;
-  const targetAngle = fullSpins + (firstPlayer === 'p1' ? 180 : 0);
+  // Arrow art points right (P2's side). In the vertical widget layout the
+  // hands are stacked (P2 top, P1 bottom), so turn it a quarter to point
+  // down at P1 / up at P2 instead of left / right.
+  const verticalLayout = document.documentElement.classList.contains('widget-vertical');
+  const targetAngle = fullSpins + (firstPlayer === 'p1' ? 180 : 0) - (verticalLayout ? 90 : 0);
   const anim = arrow.animate([
     { transform: 'rotate(0deg)' },
     { transform: `rotate(${targetAngle}deg)` }

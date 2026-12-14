@@ -48,8 +48,18 @@
 
   // Pass this page's link parameters (e.g. room invites) through to the game.
   var extra = location.search.replace(/^\?/, '');
-  frame.src = frame.getAttribute('data-src') + (extra ? '&' + extra : '') +
+  var src = frame.getAttribute('data-src') + (extra ? '&' + extra : '') +
     (isVertical() ? '' : '&layout=horizontal') + location.hash;
+  if (frame.hasAttribute('data-inline')) {
+    // Twitch only lets its own pages frame extension files (frame-ancestors),
+    // so the panel fetches the game and hands it to the frame as srcdoc.
+    fetch(src.split('?')[0]).then(function (r) { return r.text(); }).then(function (html) {
+      var base = '<base href="' + new URL(src.split('?')[0], location.href).href + '">';
+      frame.srcdoc = html.replace(/<head>/i, '<head>' + base);
+    });
+  } else {
+    frame.src = src;
+  }
   frame.addEventListener('load', applyLayoutClass);
   fit();
   window.addEventListener('resize', fit);
